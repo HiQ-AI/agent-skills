@@ -3,7 +3,7 @@ name: hiq-cortex
 description: 'Look up real LCA emission factors and carbon footprint data from 18 life-cycle inventory databases (Ecoinvent, BAFU, USLCI, ELCD, EF, worldsteel, AusLCI, HiQLCD …) and 24,000+ published EPDs. Use whenever a task needs an actual emission factor rather than a remembered number: material GWP lookup, product carbon footprint, BOM carbon accounting, side-by-side dataset comparison, multi-indicator LCIA and process contributions, production-route comparison (BF-BOF vs EAF steel, primary vs recycled aluminium, grey vs green hydrogen), published EPD lookup, CBAM and EN 15804 work. Triggers on carbon footprint, emission factor, inventory data, bill of materials, GWP, kg CO2e, LCA dataset, LCI, EPD.'
 slug: hiq-cortex
 displayName: HiQ Cortex — LCA Data
-version: 1.11.0
+version: 1.11.1
 summary: Look up real emission factors from 18 LCA databases and 24,000+ published EPDs. Material carbon footprints, BOM accounting, multi-indicator LCIA and process contributions, production-route comparison, EPD lookup.
 license: Apache-2.0
 homepage: https://github.com/HiQ-AI/agent-skills
@@ -47,19 +47,19 @@ Data is read through the **Environmental Data CLI** — two single-file programs
 - `environmental-data` — background databases (life-cycle inventory datasets); pick databases with `--sources`;
 - `epd-data` — published EPDs.
 
-**Install if missing.** Installers are version-pinned with a SHA256: download into a new empty directory, verify, read the script, then run it. Never `curl … | sh`.
+**Install if missing or older than 0.9.7 (`environmental-data version`; versions `<= 0.9.4` cannot complete unified OIDC login).** Installers are version-pinned with a SHA256: download into a new empty directory, verify, read the script, then run it. Never `curl … | sh`.
 
 ```bash
 d=$(mktemp -d)
-curl -fsSL -o "$d/install.sh" https://download.hiq.earth/cli/environmental-data/releases/v0.9.0/environmental-data/install.sh
-shasum -a 256 "$d/install.sh"   # must be f13f1d47dd9e5a638a346d70d78bc4b5ba4053dd84192e4083b1153ae244924e
+curl -fsSL -o "$d/install.sh" https://download.hiq.earth/cli/environmental-data/releases/v0.9.7/environmental-data/install.sh
+shasum -a 256 "$d/install.sh"   # must be 663dce63859196e198586f39215fcd263e7f6bdee171cba398b937c3d5c70404
 sh "$d/install.sh"
 ```
 
 For `epd-data`, replace `environmental-data/install.sh` in the path with `epd-data/install.sh`; its SHA256 must be
-`5e97bdaee937b76545b0c031a95b425282375ac594d09f76260f6f9197000b3c`. On Windows use `install.ps1` from the same directory
-(`environmental-data`: `e0666f09ab802bbe1d9b871a9100e4d2a5a79512b91518e416cd803128a93f8d`; `epd-data`:
-`5d220436ec88aadd31a28892d53af9f0a3072cc76474367e600d7d92e94c9d3b`), verify with `Get-FileHash -Algorithm SHA256`, then run
+`b264413317b085156c8d30e61eb233cd2286e52b9c1227fcf192a3047a27c6e6`. On Windows use `install.ps1` from the same directory
+(`environmental-data`: `8dd2456e95208b4ccd709f14242cf38901a9ecc390fd86d9a73a0189d180632d`; `epd-data`:
+`76a51b5aa5235092239706d9be718896364935a78937e22fa3cd39dd5ba78d50`), verify with `Get-FileHash -Algorithm SHA256`, then run
 `powershell.exe -NoProfile -File <absolute script path>`. Per-platform archives and checksums are authoritative in
 [installation.json](https://github.com/HiQ-AI/environmental-data/blob/main/plugins/environmental-data/skills/environmental-data-query/references/installation.json).
 

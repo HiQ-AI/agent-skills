@@ -3,7 +3,7 @@ name: lca
 description: '做生命周期评价(LCA)时取真实的清单数据与全套影响评价指标。不只是碳:除 GWP 外还可取酸化(AP)、富营养化(EP)、臭氧消耗(ODP)、水耗(WDP)、资源消耗(ADP)等 LCIA 指标,覆盖 18 个生命周期清单数据库与 24000+ 已发布 EPD。用于完整 LCA 研究、多指标环境评价、生态设计权衡分析、分阶段过程贡献(热点)识别。当任务涉及生命周期评价、LCA 研究、清单分析、影响评价、多指标评价、环境热点、ISO 14040/14044 时使用。触发词:LCA、生命周期评价、生命周期评估、清单分析、LCI、影响评价、LCIA、酸化、富营养化、环境影响、ISO 14040。'
 slug: lca
 displayName: 生命周期评价(LCA)数据与多指标影响评价
-version: 1.4.0
+version: 1.4.1
 summary: 做 LCA 取清单数据与全套 LCIA 指标:GWP 之外还有酸化、富营养化、臭氧消耗、水耗、资源消耗,以及累计清单与分阶段过程贡献。
 license: Apache-2.0
 homepage: https://github.com/HiQ-AI/agent-skills
@@ -61,19 +61,19 @@ tags: [LCA, 生命周期评价, LCI, LCIA, 影响评价, 酸化, 富营养化, �
 - `environmental-data` —— 背景数据库(生命周期清单数据集),用 `--sources` 选库;
 - `epd-data` —— 已发布 EPD。
 
-**没装就先装。** 安装脚本按版本固定,带 SHA256:下载到新建的空目录、校验、读过脚本再执行,不要 `curl … | sh`。
+**没装或版本低于 0.9.7（`environmental-data version`）就先安装/升级（旧版 `<= 0.9.4` 无法完成统一登录授权）。** 安装脚本按版本固定,带 SHA256:下载到新建的空目录、校验、读过脚本再执行,不要 `curl … | sh`。
 
 ```bash
 d=$(mktemp -d)
-curl -fsSL -o "$d/install.sh" https://download.hiq.earth/cli/environmental-data/releases/v0.9.0/environmental-data/install.sh
-shasum -a 256 "$d/install.sh"   # 必须是 f13f1d47dd9e5a638a346d70d78bc4b5ba4053dd84192e4083b1153ae244924e
+curl -fsSL -o "$d/install.sh" https://download.hiq.earth/cli/environmental-data/releases/v0.9.7/environmental-data/install.sh
+shasum -a 256 "$d/install.sh"   # 必须是 663dce63859196e198586f39215fcd263e7f6bdee171cba398b937c3d5c70404
 sh "$d/install.sh"
 ```
 
 `epd-data` 把路径里的 `environmental-data/install.sh` 换成 `epd-data/install.sh`,SHA256 必须是
-`5e97bdaee937b76545b0c031a95b425282375ac594d09f76260f6f9197000b3c`。Windows 用同目录的 `install.ps1`
-(`environmental-data` 为 `e0666f09ab802bbe1d9b871a9100e4d2a5a79512b91518e416cd803128a93f8d`,`epd-data` 为
-`5d220436ec88aadd31a28892d53af9f0a3072cc76474367e600d7d92e94c9d3b`),`Get-FileHash -Algorithm SHA256` 校验后
+`b264413317b085156c8d30e61eb233cd2286e52b9c1227fcf192a3047a27c6e6`。Windows 用同目录的 `install.ps1`
+(`environmental-data` 为 `8dd2456e95208b4ccd709f14242cf38901a9ecc390fd86d9a73a0189d180632d`,`epd-data` 为
+`76a51b5aa5235092239706d9be718896364935a78937e22fa3cd39dd5ba78d50`),`Get-FileHash -Algorithm SHA256` 校验后
 `powershell.exe -NoProfile -File <脚本绝对路径>`。各平台归档与校验值以
 [installation.json](https://github.com/HiQ-AI/environmental-data/blob/main/plugins/environmental-data/skills/environmental-data-query/references/installation.json)
 为准。
