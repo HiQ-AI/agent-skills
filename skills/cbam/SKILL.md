@@ -3,7 +3,7 @@ name: cbam
 description: '为 CBAM(欧盟碳边境调节机制)申报取真实的生命周期清单数据。CBAM 覆盖钢铁、铝、水泥、化肥、电力、氢六个品类,申报要求逐项交代内含排放的数据来源与口径,不能凭经验值填报。本技能负责按品类检索对应的清单数据集、取 GWP 与基准,并把数据库、版本、系统模型、地域、参考流一并交代清楚,供申报文件追溯。当任务涉及 CBAM 申报、碳边境、碳关税、内含排放数据准备、出口欧盟的产品碳数据、钢铁铝水泥化肥电力氢的排放因子时使用。触发词:CBAM、碳边境调节机制、碳关税、内含排放、embedded emissions、出口欧盟、申报、钢铁、铝、水泥、化肥、氢。'
 slug: cbam
 displayName: 碳边境调节机制 CBAM 申报数据准备
-version: 1.4.1
+version: 1.5.0
 summary: 为 CBAM 申报取真实清单数据:按品类检索数据集、取 GWP 与基准,每个数值都可追溯到库、版本、系统模型与地域。
 license: Apache-2.0
 homepage: https://github.com/HiQ-AI/agent-skills
@@ -18,7 +18,7 @@ CBAM 申报的核心不是算得快,是**每个数字都得说得清来源**。�
 
 ## 关于
 
-本技能接入 **HiQ Cortex** —— [海科数据](https://www.hiqlcd.com/)的 LCA 数据智能服务。海科数据是国内 LCA 基础数据与碳足迹服务提供商,自建中国本土生命周期清单数据库,并聚合 18 个国际主流数据源与 24000+ 已发布 EPD。
+本技能接入 **HiQ Cortex** —— [海科数据](https://www.hiqlcd.com/)的 LCA 数据智能服务。海科数据是国内 LCA 基础数据与碳足迹服务提供商,自建中国本土生命周期清单数据库,并聚合 19 个生命周期清单数据库(8 个商业库 + 11 个免费库)与 24000+ 已发布 EPD。
 
 对 CBAM 的六个品类,数据可及性差别很大:
 
@@ -39,7 +39,7 @@ CBAM 申报的核心不是算得快,是**每个数字都得说得清来源**。�
 |---|---|---|
 | 目录层 | 各库的版本、系统模型、LCIA 覆盖;数据集名称、参考流、单位、地域 | 登录即可 |
 | 免费库数值 | worldsteel、BAFU、ELCD、EF、USLCI、USDA 等的 GWP 与 LCIA | 任一登录账号 |
-| 商业库数值 | ecoinvent、HiQLCD、HiQLCD-AL、CALCD(汽车)、CarbonMinds、Agri-footprint | 需对应数据包权益 |
+| 商业库数值 | ecoinvent、HiQLCD、HiQLCD-AL、HiQ-CCIA、CALCD(汽车)、HiQ-CESI(锂电池)、CarbonMinds、Agri-footprint | 需对应数据包权益(否则返回 `GRANT_REQUIRED`) |
 
 **钢铁与电力用免费库就能拿到数值**;铝、化肥、水泥的高精度数据多在商业库。无权益时返回 `restricted: true` 及原因,如实告诉用户是哪个库受限。
 
@@ -56,7 +56,7 @@ CBAM 申报的核心不是算得快,是**每个数字都得说得清来源**。�
 - **给了数值就给链接。** 返回里带 `webUrl` 的,每条结果都一并给出,别等用户追问。
 - **不要把 `datasetRef` / `epd_key` / `activityUuid` 贴给用户看。** 那是给工具用的不透明句柄,
   对人没有意义 —— 展示的是名称、参考流、地域、库+版本+系统模型、数值、链接。
-  另注:`activityUuid` **不是** `hiq-editor` 里的「背景数据唯一 ID」,别拿去填 `background`。
+  另注:`activityUuid` **不是** `tinker`(`hiq-editor` 技能)里的背景引用坐标,别拿去盲填;要用 `tinker background-locate` 校验五元组。
 
 ## 接入
 
@@ -91,7 +91,7 @@ environmental-data login --json    # ← 缺凭据或服务端拒绝凭据时走
 
 `login` 是设备授权:授权链接与用户码打在 stderr,进程会一直等到用户授权或过期。**把返回的真实链接做成可点击的 Markdown 链接给用户,由他本人点授权**,不要替他授权、不要自己拼链接;进程成功退出后直接继续原来的任务,别停在「登录成功」。`epd-data` 有自己的 `doctor` / `login`;EPD 检索公开可用,`lookup` 需要登录。
 
-`lookup`(含 GWP100)可以用 API key(`QUERYING_LCA_DATASETS_API_KEY`),数值按该 key 自己的权益与调用额度返回;**`lci`、`lcia`、`methods` 不接受 API key,只认 `login` 的凭据**。注册用户都能读免费库的数值;商业库数值还要账号已由海科开通 Environmental Data CLI 的商业数据访问,且只限账号已有的数据包权益,否则返回 `restricted`。
+`lookup`(含 GWP100)可以用 API key(`QUERYING_LCA_DATASETS_API_KEY`),数值按该 key 自己的权益与调用额度返回;**`lci`、`lcia`、`methods`、`trace` 不接受 API key,只认 `login` 的凭据**。注册用户都能读免费库的数值;商业库数值还要账号已由海科开通 Environmental Data CLI 的商业数据访问,且只限账号已有的数据包权益,否则返回 `restricted: true` 及原因(`GRANT_REQUIRED`)。促销期间查询不扣额度(`environmental-data usage --json` 查看余额)。
 
 凭据由 CLI 自己保存 —— **绝不硬编码进为用户生成的文件,不在输出里回显,不从别的客户端借 token**。
 
@@ -105,8 +105,12 @@ environmental-data login --json    # ← 缺凭据或服务端拒绝凭据时走
 | 非 GWP 的 LCIA 指标 | `environmental-data methods <库代码>` 查 methodId → `environmental-data lcia '<key[,key…]>' --method '<methodId>' --json` |
 | 找减排点(分阶段贡献) | `environmental-data lcia '<key>' --contributions --method '<methodId>' --json` |
 | 同类已发布 EPD 参照 | `epd-data search '<品类描述>' --json` → `epd-data lookup '<epd_key>' --json` |
+| 首层供应链结构追溯 | `environmental-data trace '<key>' [--direction up|down] --json` |
+| 查询额度/余额（促销期不扣费） | `environmental-data usage --json` |
 
 默认检索直连数据服务,约一秒返回,是按名称的词法检索:检索词里写产品 / 工艺名(中英文名都写更好),库、系统模型、地域用 `--sources` / `--model` / `--location` 限定。它不判断需求 —— 每条候选是否合用,由你对照需求判定。`--assist` 把原话交给 Cortex 匹配流程,解释条件并校验候选,返回带 `fit` 与 `summary`,但要数十秒,且不能与 `--location` / `--limit` / `--cursor` / `--collapse` 同用。
+
+问数据库覆盖量/占比/版本差异时读发布方官方目录文件(`https://support.hiqlcd.com` 的 `/llms.txt` 或 `/files/index.json`、`support.ecoinvent.org` 概览表),**不要用 `search` 翻页统计**。
 
 `--sources` 用小写库代码,多个用 `|` 连在**一个**参数里(如 `'hiqlcd|hiqlcd-al'`);指定版本写 `库代码:版本`,版本号用 `environmental-data sources --json` 返回的完整写法。methodId 不要猜:先 `methods <库代码>`,或看 `lcia` 返回的 `methodIdsWithData`。
 
@@ -145,10 +149,10 @@ CBAM 场景的输出通常要进申报表格或说明文件,所以:
 
 | 现象 | 原因 | 处理 |
 |---|---|---|
-| `restricted: true` | 本账号读不到该库数值(看 `reason`:商业库要账号已开通 CLI 商业数据访问且有该库数据包) | 如实说明;可用免费库替代但要说明 |
+| `restricted: true`（`reason: GRANT_REQUIRED`） | 本账号读不到该库数值(商业库要账号已开通 CLI 商业数据访问且有该库数据包) | 如实说明;可用免费库替代但要说明 |
 | `lcia` 没有数据 | methodId 不对,或该库没有 LCIA 层 | 先 `methods <库代码>`,再用返回的 methodId;看 `methodIdsWithData` |
 | `missingKeys` 非空 | key 不在当前目录(多为旧版本) | 重新检索,不要手改 key |
 | 指定版本被拒 | 版本号要写全(`3.13.0`,不是 `3.13`) | 用 `sources --json` 返回的版本号 |
 | `command not found` | 没装 CLI | 按「接入」安装固定版本 |
 | 认证错误 / `doctor` exit 2 | 本机没有凭据,或凭据被拒 | `environmental-data login --json`,用户授权后继续原任务 |
-| 设了 `QUERYING_LCA_DATASETS_API_KEY` 时 `lci` / `lcia` / `methods` 被拒 | 这三个命令不接受 API key(`lookup` 可以) | 用 `login` 的凭据跑这三个命令 |
+| 设了 `QUERYING_LCA_DATASETS_API_KEY` 时 `lci` / `lcia` / `methods` / `trace` 被拒 | 这四个命令不接受 API key(`lookup` 可以) | 用 `login` 的凭据跑这四个命令 |

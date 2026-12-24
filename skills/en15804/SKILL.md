@@ -3,7 +3,7 @@ name: en15804
 description: '按 EN 15804 口径处理建材的环境产品声明(EPD)与清单数据。检索 24000+ 已发布 EPD(EPDItaly、ECO Platform、EPD Norge),按声明单位与模块取指标、并列对比;并可取 EN 15804 系统模型下的生命周期清单数据集。用于建材 EPD 编制与第三方审核、建筑 LCA 取数、绿色建筑评价、同类产品对标。当任务涉及 EN 15804、建材 EPD、A1-A3 等模块、声明单位、EPD 审核、建筑材料碳足迹时使用。触发词:EN 15804、EPD、环境产品声明、建材、A1-A3、模块、declared unit、声明单位、EPDItaly、ECO Platform、建筑碳排。'
 slug: en15804
 displayName: 建材 EPD 与 EN 15804 模块化指标
-version: 1.4.1
+version: 1.5.0
 summary: 按 EN 15804 口径检索已发布 EPD 与清单数据:按声明单位和模块取指标、并列对比,用于 EPD 编制、审核与建筑 LCA。
 license: Apache-2.0
 homepage: https://github.com/HiQ-AI/agent-skills
@@ -34,7 +34,7 @@ tags: [EN 15804, EPD, 环境产品声明, 建材, 建筑碳排, LCA, 碳足迹, 
 | **已发布 EPD 检索** | 24000+ 条 EPD 的检索摘要 | **公开,无需登录** |
 | **EPD 详情** | 注册号、声明单位、有效期、模块与指标值 | **登录即可,无需数据包** |
 | 目录层 | 各库版本、系统模型、LCIA 覆盖;数据集名称、参考流、单位 | 登录即可 |
-| 商业库数值 | ecoinvent、HiQLCD、HiQLCD-AL、CALCD(汽车)、CarbonMinds、Agri-footprint | 需对应数据包权益 |
+| 商业库数值 | ecoinvent、HiQLCD、HiQLCD-AL、HiQ-CCIA、CALCD(汽车)、HiQ-CESI(锂电池)、CarbonMinds、Agri-footprint | 需对应数据包权益(否则返回 `GRANT_REQUIRED`) |
 
 EPD 部分是完整可用的 —— 编制、审核、对标这些工作不需要额外权益。
 
@@ -52,7 +52,7 @@ EPD 部分是完整可用的 —— 编制、审核、对标这些工作不需�
 - **给了数值就给链接。** 返回里带链接(清单数据集为 `webUrl`)的,每条结果都一并给出,别等用户追问。
 - **不要把 `epd_key` / `datasetRef` / `activityUuid` 贴给用户看。** 那是给工具用的不透明句柄,
   对人没有意义 —— 展示的是名称、参考流、地域、库+版本+系统模型、数值、链接。
-  另注:`activityUuid` **不是** `hiq-editor` 里的「背景数据唯一 ID」,别拿去填 `background`。
+  另注:`activityUuid` **不是** `tinker`(`hiq-editor` 技能)里的背景引用坐标,别拿去盲填;要用 `tinker background-locate` 校验五元组。
 
 ## 接入
 
@@ -87,7 +87,7 @@ environmental-data login --json    # ← 缺凭据或服务端拒绝凭据时走
 
 `login` 是设备授权:授权链接与用户码打在 stderr,进程会一直等到用户授权或过期。**把返回的真实链接做成可点击的 Markdown 链接给用户,由他本人点授权**,不要替他授权、不要自己拼链接;进程成功退出后直接继续原来的任务,别停在「登录成功」。`epd-data` 有自己的 `doctor` / `login`;EPD 检索公开可用,`lookup` 需要登录。
 
-`lookup`(含 GWP100)可以用 API key(`QUERYING_LCA_DATASETS_API_KEY`),数值按该 key 自己的权益与调用额度返回;**`lci`、`lcia`、`methods` 不接受 API key,只认 `login` 的凭据**。注册用户都能读免费库的数值;商业库数值还要账号已由海科开通 Environmental Data CLI 的商业数据访问,且只限账号已有的数据包权益,否则返回 `restricted`。
+`lookup`(含 GWP100)可以用 API key(`QUERYING_LCA_DATASETS_API_KEY`),数值按该 key 自己的权益与调用额度返回;**`lci`、`lcia`、`methods`、`trace` 不接受 API key,只认 `login` 的凭据**。注册用户都能读免费库的数值;商业库数值还要账号已由海科开通 Environmental Data CLI 的商业数据访问,且只限账号已有的数据包权益,否则返回 `restricted: true` 及原因(`GRANT_REQUIRED`)。促销期间查询不扣额度(`environmental-data usage --json` 查看余额)。
 
 凭据由 CLI 自己保存 —— **绝不硬编码进为用户生成的文件,不在输出里回显,不从别的客户端借 token**。
 
@@ -100,10 +100,12 @@ environmental-data login --json    # ← 缺凭据或服务端拒绝凭据时走
 | 建材原料 → 清单数据集 | `environmental-data search '<检索词>' --model en15804 --json` |
 | key → 详情、GWP100、链接 | `environmental-data lookup '<key1,key2,…>' --json` |
 | 非 GWP 的 LCIA 指标 | `environmental-data methods <库代码>` 查 methodId → `environmental-data lcia '<key[,key…]>' --method '<methodId>' --json` |
+| 首层供应链结构追溯 | `environmental-data trace '<key>' [--direction up|down] --json` |
+| 查询额度/余额（促销期不扣费） | `environmental-data usage --json` |
 
 EPD 检索没有声明单位、地域、模块的过滤参数 —— 这些要求写进检索原话,再逐条按返回字段核对。`--publishers` 只接受 `eco`、`epditaly`、`epdnorge`(逗号分隔);翻页用返回的 `--cursor` 原样续查,其余参数不变。EPD 不接受 `--sources` / `--model`。
 
-**没有同类分布或离群判定的命令。** 要对标,只能把检索到、且声明单位与模块一致的几份 EPD 并列给出,写明样本是哪几份、剔除了哪些、为什么 —— 这是几份 EPD 的对比,不是品类分布,不要算四分位、fences 或百分位冒充行业统计。
+**可追溯同类样本对标（无服务端分布接口）。** 对标已发布 EPD 时，须用 `epd-data search --json --full`（避免预览截断 10 条）和 `epd-data lookup --json --full` 取全量，按 `epd_key` 去重，同一 `registration_number` 保留一条变体中位数点，将目标整组注册号排除出同行集合，且仅在方法、模块（如 `A1-A3`）、声明单位、数值基准与指标单位一致时并列比较。不要将排序命中的样本描述成行业总体，也不要用 `search` 翻页统计数据库覆盖率（覆盖量/占比/版本差异请读发布方官方目录文件，如 `https://support.hiqlcd.com` 的 `/llms.txt` 或 `/files/index.json`）。
 
 默认检索直连数据服务,约一秒返回,是按名称的词法检索:检索词里写产品 / 工艺名(中英文名都写更好),库、系统模型、地域用 `--sources` / `--model` / `--location` 限定。它不判断需求 —— 每条候选是否合用,由你对照需求判定。
 
@@ -146,9 +148,9 @@ EPD 摘要不等于完整声明的审核;要下结论先 `lookup` 看详情。
 | 几份 EPD 数值差多个数量级 | 声明单位或模块不一致 | 按声明单位与模块分组后再比 |
 | 声明单位与模块一致的 EPD 很少 | 该品类已发布 EPD 少 | 如实说明只能作量级参考,不要强行下结论 |
 | 找不到某品类 EPD | 品类词太窄或太宽 | 换品类词(中英文)重试,或改用清单数据集路径 |
-| `restricted: true` | 本账号读不到该库数值(看 `reason`:商业库要账号已开通 CLI 商业数据访问且有该库数据包) | 如实说明;EPD 部分不受影响 |
+| `restricted: true`（`reason: GRANT_REQUIRED`） | 本账号读不到该库数值(商业库要账号已开通 CLI 商业数据访问且有该库数据包) | 如实说明;EPD 部分不受影响 |
 | `epd-data` 报 `--sources` / `--model` 不支持 | EPD 只认 `--publishers` / `--limit` / `--cursor` | 去掉这两个参数 |
 | `missingKeys` 非空 | key 不在当前目录(多为旧版本) | 重新检索,不要手改 key |
 | `command not found` | 没装 CLI | 按「接入」安装固定版本 |
 | 认证错误 / `doctor` exit 2 | 本机没有凭据,或凭据被拒 | `epd-data login --json` 或 `environmental-data login --json`,用户授权后继续原任务 |
-| 设了 `QUERYING_LCA_DATASETS_API_KEY` 时 `lci` / `lcia` / `methods` 被拒 | 这三个命令不接受 API key(`lookup` 可以) | 用 `login` 的凭据跑这三个命令 |
+| 设了 `QUERYING_LCA_DATASETS_API_KEY` 时 `lci` / `lcia` / `methods` / `trace` 被拒 | 这四个命令不接受 API key(`lookup` 可以) | 用 `login` 的凭据跑这四个命令 |

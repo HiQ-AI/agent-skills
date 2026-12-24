@@ -1,10 +1,10 @@
 ---
 name: hiq-cortex
-description: 'Look up real LCA emission factors and carbon footprint data from 18 life-cycle inventory databases (Ecoinvent, BAFU, USLCI, ELCD, EF, worldsteel, AusLCI, HiQLCD …) and 24,000+ published EPDs. Use whenever a task needs an actual emission factor rather than a remembered number: material GWP lookup, product carbon footprint, BOM carbon accounting, side-by-side dataset comparison, multi-indicator LCIA and process contributions, production-route comparison (BF-BOF vs EAF steel, primary vs recycled aluminium, grey vs green hydrogen), published EPD lookup, CBAM and EN 15804 work. Triggers on carbon footprint, emission factor, inventory data, bill of materials, GWP, kg CO2e, LCA dataset, LCI, EPD.'
+description: 'Look up real LCA emission factors and carbon footprint data from 19 life-cycle inventory databases (Ecoinvent, HiQLCD, HiQ-CESI, HiQ-CCIA, BAFU, USLCI, ELCD, EF, worldsteel, AusLCI …) and 24,000+ published EPDs. Use whenever a task needs an actual emission factor rather than a remembered number: material GWP lookup, product carbon footprint, BOM carbon accounting, side-by-side dataset comparison, multi-indicator LCIA, process contributions, first-layer supply trace, production-route comparison (BF-BOF vs EAF steel, primary vs recycled aluminium, grey vs green hydrogen), published EPD lookup, CBAM and EN 15804 work. Triggers on carbon footprint, emission factor, inventory data, bill of materials, GWP, kg CO2e, LCA dataset, LCI, EPD.'
 slug: hiq-cortex
 displayName: HiQ Cortex — LCA Data
-version: 1.11.1
-summary: Look up real emission factors from 18 LCA databases and 24,000+ published EPDs. Material carbon footprints, BOM accounting, multi-indicator LCIA and process contributions, production-route comparison, EPD lookup.
+version: 1.12.0
+summary: Look up real emission factors from 19 LCA databases and 24,000+ published EPDs. Material carbon footprints, BOM accounting, multi-indicator LCIA, process contributions, first-layer supply trace, production-route comparison, EPD lookup.
 license: Apache-2.0
 homepage: https://github.com/HiQ-AI/agent-skills
 tags: [LCA, carbon-footprint, emission-factor, EPD, CBAM, ecoinvent, HiQLCD, GWP, LCI, life-cycle-assessment]
@@ -20,7 +20,7 @@ This skill connects to **HiQ Cortex** — the LCA data service of [HiQ (海科�
 
 Available:
 
-- **18 life-cycle inventory databases**, 11 of them free. Includes China-specific data (HiQLCD covering China's full industrial system, HiQLCD-AL for the aluminium value chain, CALCD for the automotive sector) alongside international sources (Ecoinvent, BAFU, ELCD, EF, worldsteel, USLCI, AusLCI, CarbonMinds, Agri-footprint …).
+- **19 life-cycle inventory databases**, 8 commercial and 11 free. Includes China-specific data (HiQLCD 1.5.0, HiQLCD-AL 2.0.0, HiQ-CCIA 1.0.0, CALCD 3.0.0, HiQ-CESI 1.2.0) alongside international sources (Ecoinvent 3.13.0, CarbonMinds 2.0.2, Agri-footprint 7.0, plus BAFU 2026.2, EF 3.1.0, ELCD 3.2, worldsteel 2020, USLCI 1.0, AusLCI 1.40, BioEnergieDat 1.0, NEEDS 1.0, ozLCI 1.0, Recycled Plastics 1.0, USDA 1.0). Confirm newly published `hiq-ccia` availability on `v0.9.7` via `environmental-data sources --json` (`data.coverage`).
 - **24,000+ published EPDs** (EPDItaly, ECO Platform, EPD Norge), searchable with full details.
 - ISO 14040/14044 and GB/T 24040/24044 conventions; system models covering cut-off, consequential, APOS, and EN 15804.
 
@@ -72,7 +72,7 @@ environmental-data login --json    # ← the default when credentials are missin
 
 `login` is a device flow: the authorization URL and user code go to stderr, and the process waits until the user approves or the code expires. **Give the user the actual returned URL as a clickable Markdown link and let them approve it themselves** — never approve on their behalf or construct a URL. When the process exits successfully, carry on with the original task; do not stop at "signed in". `epd-data` has its own `doctor` / `login`; EPD search is public, `lookup` needs sign-in.
 
-`lookup` (including the GWP100) works with an API key (`QUERYING_LCA_DATASETS_API_KEY`), following that key's own entitlements and API quota; **`lci`, `lcia` and `methods` reject API keys and need the `login` credential**. Every registered user can read free-database values; commercial values additionally require that HiQ has enabled Environmental Data CLI commercial access for the account, and stay limited to the account's data packages — otherwise rows come back `restricted`.
+`lookup` (including the GWP100) works with an API key (`QUERYING_LCA_DATASETS_API_KEY`), following that key's own entitlements and API quota; **`lci`, `lcia`, `methods` and `trace` reject API keys and need the `login` credential**. Every registered user can read free-database values; commercial values additionally require that HiQ has enabled Environmental Data CLI commercial access for the account, and stay limited to the account's data packages — otherwise rows come back `restricted: true` with reason `GRANT_REQUIRED`. Queries cost no credits during the promotional period (`environmental-data usage --json`).
 
 The CLI stores its own credential — **never hard-code credentials into files generated for the user, never echo them, never borrow a token from another client**.
 
@@ -86,9 +86,11 @@ The CLI stores its own credential — **never hard-code credentials into files g
 | Non-GWP LCIA indicators (AP/EP/ODP/WDP/ADP) | `environmental-data methods <code>` for the methodId → `environmental-data lcia '<key[,key…]>' --method '<methodId>' --json` |
 | Single dataset → process contribution / hotspots (by stage) | `environmental-data lcia '<key>' --contributions --method '<methodId>' --json` |
 | Cumulative inventory (elementary flows) | `environmental-data lci '<key>' [--type output --category air] --json` |
+| One-layer supply structure trace | `environmental-data trace '<key>' [--direction up|down] --json` |
+| Query credit balance (free during promotion) | `environmental-data usage --json` |
 | Published EPD search | `epd-data search '<category description>' --json` → `epd-data lookup '<epd_key>' --json` |
 
-There is no cohort-distribution, percentile or EPD peer-benchmark command — see "Scenario routing" for what to do instead. `--contributions` buckets by stage (electricity/heat, fuels, materials, transport, direct …); it gives no unit-process detail.
+`trace` returns at most three neighbours in the first layer (ordered by absolute amount, not contribution share; `value: null` means withheld, not zero). There is no server-side cohort-distribution or percentile command: for database coverage/count/share/version-difference questions, read the publisher's official catalog files (e.g. `https://support.hiqlcd.com` `/llms.txt` or `/files/index.json`, `support.ecoinvent.org`) instead of paginating `search`; for EPD peer-sample benchmarking, use `epd-data search --json --full` + `lookup --json --full`, deduplicate by `epd_key`, keep one median point per `registration_number`, exclude the target, and compare only compatible method/module/declared unit/value basis/indicator unit. `--contributions` buckets by stage (electricity/heat, fuels, materials, transport, direct …); it gives no unit-process detail.
 
 Default search reads the data service directly and returns in about a second. It is lexical retrieval on names: put the product/process name in the query (English and Chinese names both help) and restrict database, system model and geography with `--sources` / `--model` / `--location`. It does not interpret requirements — you judge each candidate. `--assist` sends the wording to the Cortex matching workflow, which interprets conditions and verifies candidates and returns `fit` and `summary`, but takes tens of seconds and cannot be combined with `--location` / `--limit` / `--cursor` / `--collapse`.
 
@@ -121,7 +123,8 @@ Top to bottom, first match wins.
 | User gives **their own** number and asks where it sits ("is my 2.5 high or low") | `search` for comparable candidates → `lookup`, and set them beside the user's number, naming the sample. **There is no distribution or percentile API** — never present a few candidates as an industry distribution |
 | A material or BOM to match against datasets | `search` → batch `lookup` |
 | Comparing two production routes (BF-BOF vs EAF steel, primary vs recycled aluminium) | `search` + `lookup` each route separately, compare under one functional unit and one method; explain the gap with `lcia --contributions` |
-| "Is this EPD value reasonable" | `epd-data search` for EPDs with the same declared unit and modules, `lookup`, and compare side by side; there is no peer-distribution API, the sample is a reference only; cross-unit comparison is meaningless |
+| "Is this EPD value reasonable" | `epd-data search --json --full` for EPDs with the same declared unit, module, method and value basis → `lookup --json --full`, deduplicate by `epd_key`, group one median point per `registration_number`, exclude the target and compare side by side; there is no server-side peer-distribution API |
+| Database coverage / count / share / version diff | Read the publisher's official catalog file (`support.hiqlcd.com` `/llms.txt` or `/files/index.json`, `support.ecoinvent.org`); **never paginate `search`** |
 | Multi-indicator assessment (acidification, eutrophication …) | `methods <code>` for the methodId → `lcia`; methodIds are not portable across databases |
 
 ## When to ask the user
@@ -136,9 +139,9 @@ Only ask when a single dataset must be finalised and the remaining ambiguity wou
 
 | Tier | Content | Requirement |
 |---|---|---|
-| Catalogue | All 18 databases: inventory, versions, system models, LCIA coverage; dataset names, units, geographies | Sign-in, no data package |
-| Free database values | GWP, LCIA and inventory for BAFU, USLCI, ELCD, EF, AusLCI, NEEDS, ozLCI, worldsteel, USDA, bioenergiedat, recycledplastics | Any signed-in account (`lookup` also works with an API key; `lci` / `lcia` need sign-in) |
-| Commercial database values | GWP, LCIA and inventory for Ecoinvent, HiQLCD, HiQLCD-AL, CALCD (automotive), CarbonMinds, Agri-footprint | CLI commercial access enabled for the account + matching data package |
+| Catalogue | All 19 databases: inventory, versions, system models, LCIA coverage; dataset names, units, geographies | Sign-in, no data package |
+| Free database values | GWP, LCIA and inventory for BAFU, EF, AusLCI, BioEnergieDat, ELCD, NEEDS, ozLCI, Recycled Plastics, USDA, USLCI, worldsteel | Any signed-in account (`lookup` also works with an API key; `lci` / `lcia` / `methods` / `trace` need sign-in) |
+| Commercial database values | GWP, LCIA and inventory for Ecoinvent, HiQLCD, HiQLCD-AL, HiQ-CCIA, CALCD (automotive), HiQ-CESI (Li-ion battery), CarbonMinds, Agri-footprint | CLI commercial access enabled for the account + matching data package (otherwise `GRANT_REQUIRED`) |
 
 Data packages and subscription plans are **two separate systems** — upgrading a plan does not unlock a database. When something is restricted, name the database and the reason, point to [data packages](https://carbonx.hiqlcd.com/price), and offer a free-database path if one answers the same question, labelled as a substitution.
 
@@ -157,8 +160,8 @@ Write for LCA practitioners, like a knowledgeable peer.
 |---|---|---|
 | `command not found` | CLI not installed | Install the pinned version per "Access" |
 | Authentication error / `doctor` exit 2 | No local credential, or it was rejected | `environmental-data login --json`; continue the task after the user approves |
-| `lci` / `lcia` / `methods` refused with `QUERYING_LCA_DATASETS_API_KEY` set | These commands reject API keys (`lookup` accepts them) | Run them with the `login` credential |
-| `restricted: true` | This account cannot read that database's values (see `reason`: commercial values need CLI commercial access enabled plus the data package) | Say so; check whether a free database answers the same question |
+| `lci` / `lcia` / `methods` / `trace` refused with `QUERYING_LCA_DATASETS_API_KEY` set | These four commands reject API keys (`lookup` accepts them) | Run them with the `login` credential |
+| `restricted: true` (`reason: GRANT_REQUIRED`) | This account cannot read that database's values (commercial values need CLI commercial access enabled plus the data package) | Say so; check whether a free database answers the same question |
 | Still no commercial data after login | CLI commercial access not enabled, or no such data package | Login changes credentials, not entitlements; report the restriction, do not log in again or switch accounts |
 | `lcia` returns no data | Wrong methodId, or the database has no LCIA layer | Run `methods <code>` first; check `methodIdsWithData` |
 | `missingKeys` non-empty | Key not in the current catalogue (usually an older version) | Search again |
