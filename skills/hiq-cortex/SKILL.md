@@ -1,10 +1,10 @@
 ---
 name: hiq-cortex
-description: '查询真实的 LCA 排放因子与碳足迹数据,覆盖 18 个生命周期清单数据库(Ecoinvent、BAFU、USLCI、ELCD、EF、worldsteel、AusLCI、HiQLCD 等)和 24000+ 已发布 EPD。当任务需要真实排放因子而不是凭记忆给数时使用:物料 GWP 查询、产品碳足迹、BOM 碳核算、候选数据集并列对比、生产路线对比(转炉钢与电炉钢、原生铝与再生铝、灰氢与绿氢)、EPD 同类审核、CBAM 与 EN 15804 相关工作。触发词:碳足迹、排放因子、清单数据、物料清单、行业对标、碳排、GWP、kg CO2e、emission factor、carbon footprint、LCA dataset、LCI、EPD。'
+description: '查询真实的 LCA 排放因子与碳足迹数据,覆盖 19 个生命周期清单数据库(Ecoinvent、HiQLCD、HiQ-CESI、HiQ-CCIA、BAFU、USLCI、ELCD、EF、worldsteel、AusLCI 等)和 24000+ 已发布 EPD。当任务需要真实排放因子而不是凭记忆给数时使用:物料 GWP 查询、产品碳足迹、BOM 碳核算、候选数据集并列对比、生产路线对比(转炉钢与电炉钢、原生铝与再生铝、灰氢与绿氢)、首层供应链追溯、EPD 同类审核、CBAM 与 EN 15804 相关工作。触发词:碳足迹、排放因子、清单数据、物料清单、行业对标、碳排、GWP、kg CO2e、emission factor、carbon footprint、LCA dataset、LCI、EPD。'
 slug: hiq-cortex-lca
 displayName: HiQ Cortex — LCA 数据查询
-version: 1.11.1
-summary: 从 18 个 LCA 数据库和 24000+ 已发布 EPD 查询真实排放因子。物料碳足迹、BOM 碳核算、多指标 LCIA 与过程贡献、生产路线对比、EPD 检索。
+version: 1.12.0
+summary: 从 19 个 LCA 数据库和 24000+ 已发布 EPD 查询真实排放因子。物料碳足迹、BOM 碳核算、多指标 LCIA 与过程贡献、首层供应链追溯、生产路线对比、EPD 检索。
 license: Apache-2.0
 homepage: https://github.com/HiQ-AI/agent-skills
 tags: [LCA, 碳足迹, 排放因子, EPD, CBAM, 数据分析, ecoinvent, HiQLCD, GWP, 生命周期评价, emission-factor, carbon-footprint]
@@ -20,7 +20,7 @@ tags: [LCA, 碳足迹, 排放因子, EPD, CBAM, 数据分析, ecoinvent, HiQLCD,
 
 可访问:
 
-- **18 个生命周期清单数据库**,其中 11 个免费。含中国本土数据(HiQLCD 覆盖中国全工业体系、铝产业链 HiQLCD-AL、汽车行业 CALCD)与国际主流库(Ecoinvent、BAFU、ELCD、EF、worldsteel、USLCI、AusLCI、CarbonMinds、Agri-footprint 等)。
+- **19 个生命周期清单数据库**,其中 8 个商业库、11 个免费库。含中国本土数据(HiQLCD 1.5.0、铝产业链 HiQLCD-AL 2.0.0、集装箱行业 HiQ-CCIA 1.0.0、汽车行业 CALCD 3.0.0、锂电池 HiQ-CESI 1.2.0)与国际主流库(Ecoinvent 3.13.0、CarbonMinds 2.0.2、Agri-footprint 7.0 及 BAFU 2026.2、EF 3.1.0、ELCD 3.2、worldsteel 2020、USLCI 1.0、AusLCI 1.40 等 11 个免费库)。注:新上架的 `hiq-ccia` 是否已纳入当前客户端内置范围，以 `environmental-data sources --json` 的 `data.coverage` 返回为准。
 - **24000+ 已发布 EPD**(EPDItaly、ECO Platform、EPD Norge),可检索并取详情。
 - 遵循 ISO 14040/14044 与 GB/T 24040/24044 口径,系统模型覆盖截止法、后果法、APOS、EN 15804。
 
@@ -75,7 +75,7 @@ environmental-data login --json    # ← 缺凭据或服务端拒绝凭据时走
 
 `login` 是设备授权:授权链接与用户码打在 stderr,进程会一直等到用户授权或过期。**把返回的真实链接做成可点击的 Markdown 链接给用户,由他本人点授权**,不要替他授权、不要自己拼链接;进程成功退出后直接继续原来的任务,别停在「登录成功」。`epd-data` 有自己的 `doctor` / `login`;EPD 检索公开可用,`lookup` 需要登录。
 
-`lookup`(含 GWP100)可以用 API key(`QUERYING_LCA_DATASETS_API_KEY`),数值按该 key 自己的权益与调用额度返回;**`lci`、`lcia`、`methods` 不接受 API key,只认 `login` 的凭据**。注册用户都能读免费库的数值;商业库数值还要账号已由海科开通 Environmental Data CLI 的商业数据访问,且只限账号已有的数据包权益,否则返回 `restricted`。
+`lookup`(含 GWP100)可以用 API key(`QUERYING_LCA_DATASETS_API_KEY`),数值按该 key 自己的权益与调用额度返回;**`lci`、`lcia`、`methods`、`trace` 不接受 API key,只认 `login` 的凭据**。注册用户都能读免费库的数值;商业库数值还要账号已由海科开通 Environmental Data CLI 的商业数据访问,且只限账号已有的数据包权益,否则返回 `restricted: true` 及原因(`GRANT_REQUIRED`)。促销期间查询不扣额度(`environmental-data usage --json` 查看余额)。
 
 凭据由 CLI 自己保存 —— **绝不硬编码进为用户生成的文件,不在输出里回显,不从别的客户端借 token**。
 
@@ -89,9 +89,11 @@ environmental-data login --json    # ← 缺凭据或服务端拒绝凭据时走
 | 非 GWP 的 LCIA 指标(AP/EP/ODP/WDP/ADP) | `environmental-data methods <库代码>` 查 methodId → `environmental-data lcia '<key[,key…]>' --method '<methodId>' --json` |
 | 单个数据集 → 过程贡献 / 热点(分阶段) | `environmental-data lcia '<key>' --contributions --method '<methodId>' --json` |
 | 累计清单(基本流) | `environmental-data lci '<key>' [--type output --category air] --json` |
+| 首层供应链结构追溯 | `environmental-data trace '<key>' [--direction up|down] --json` |
+| 查询额度/余额（促销期查询不扣费） | `environmental-data usage --json` |
 | 已发布 EPD 检索 | `epd-data search '<品类描述>' --json` → `epd-data lookup '<epd_key>' --json` |
 
-命令都加 `--json`。没有队列分布、百分位定位或 EPD 同类分布的命令 —— 需要对标时见下面「场景路由」。`--contributions` 按阶段分桶(电 / 热、燃料、材料、运输、直接排放等),不给单元过程明细。
+命令都加 `--json`。**`trace` 返回首层最多 3 个相邻节点（按绝对数量排序，非贡献占比；`value: null` 表示数量受限而非 0），不暴露完整背景明细。** **没有服务端队列分布或百分位接口** —— 数据库覆盖率/数量/占比/版本差异问题须读发布方官方目录文件（如 HiQLCD/HiQLCD-AL/CALCD/HiQ-CESI 读 `https://support.hiqlcd.com` 的 `/llms.txt` 或 `/files/index.json`，ecoinvent 读 `support.ecoinvent.org` 概览表），**禁止用 `search` 翻页统计**；EPD 同类对标须用 `epd-data search --json --full` + `lookup --json --full` 按 `epd_key` 去重、按 `registration_number` 聚合变体中位数、剔除被审目标且仅比对方法/模块/声明单位/数值基准一致的样本。`--contributions` 按阶段分桶(电 / 热、燃料、材料、运输、直接排放等),不给单元过程明细。
 
 默认检索直连数据服务,约一秒返回,是按名称的词法检索:检索词里写产品 / 工艺名(中英文名都写更好),库、系统模型、地域用 `--sources` / `--model` / `--location` 限定。它不判断需求 —— 每条候选是否合用,由你对照需求判定。`--assist` 把原话交给 Cortex 匹配流程,解释条件并校验候选,返回带 `fit` 与 `summary`,但要数十秒,且不能与 `--location` / `--limit` / `--cursor` / `--collapse` 同用。
 
@@ -104,7 +106,7 @@ environmental-data login --json    # ← 缺凭据或服务端拒绝凭据时走
 | 字段 | 含义 | 该怎么做 |
 |---|---|---|
 | `datasetRef` | 数据集句柄 | `lookup` / `lci` / `lcia` 时原样传,**不展示给用户** |
-| `activityUuid` | 活动标识 | 同样不展示;**它不是编辑器里的「背景数据唯一 ID」**,别拿去填 `hiq-editor` 的 `background`(那个要用 `search-backgrounds` 现查) |
+| `activityUuid` | 活动标识 | 同样不展示;**它不是编辑器里的「背景数据唯一 ID」**,别拿去填 `hiq-editor` / `tinker` 的背景引用(那个要用 `tinker background-locate` 校验五元组) |
 | `name` / `referenceProduct` / `location` | 名称、参考流(名称 / 单位 / 数量)、地域 | 引用前先读 —— 「冷轧退火卷」和「中厚板」是不同产品 |
 | `source.code` / `source.version` / `systemModel.code` | 库 / 版本 / 系统模型 | 这就是要交代的基准,直接取,别自己拼 |
 | `searchEvidence` | 默认检索的词法得分 | 不是匹配质量,候选是否合用自己判定 |
@@ -123,8 +125,8 @@ environmental-data login --json    # ← 缺凭据或服务端拒绝凭据时走
 
 但有两种情况要主动收窄,并说明理由:
 
-- **场景已经明确**。用户说了中国产地就 `--sources 'hiqlcd|calcd'`,说了欧洲语境就
-  `'bafu|elcd|ef'`,做建材就加 `--model en15804`。盲扫 18 个库会把不相关的候选混进来,
+- **场景已经明确**。用户说了中国产地就 `--sources 'hiqlcd|calcd|hiq-cesi'`,说了欧洲语境就
+  `'bafu|elcd|ef'`,做建材就加 `--model en15804`。盲扫 19 个库会把不相关的候选混进来,
   用 `--assist` 时还更慢。
 - **上一轮大量 `restricted`**。说明该账号没有那几个商业库的权益 —— 告诉用户他当前
   能用哪些库,后续检索直接限定在这些库里,别每轮都撞同一堵墙。
@@ -140,7 +142,8 @@ environmental-data login --json    # ← 缺凭据或服务端拒绝凭据时走
 | 用户给出**自己的**数值,问处在什么位置(「我这 2.5 算高还是低」) | `search` 找口径可比的候选 → `lookup` 取值,与用户数值并列;写明样本是哪几条。**没有分布或百分位接口**,不要把几条候选说成行业分布 |
 | 有材料或 BOM 要匹配数据集 | `search` → 批量 `lookup` |
 | 要比两条生产路线(转炉钢与电炉钢、原生铝与再生铝) | 按路线分别 `search` + `lookup`,在同一功能单位、同一方法下对比;差异用 `lcia --contributions` 解释 |
-| 「这个 EPD 数值合理吗」 | `epd-data search` 找声明单位与模块一致的 EPD,`lookup` 后并列;没有同类分布接口,样本只作参照,跨单位比较没有意义 |
+| 「这个 EPD 数值合理吗」 | `epd-data search --json --full` 找声明单位/模块/方法/数值基准一致的 EPD → `lookup --json --full` 按 `epd_key` 去重并按 `registration_number` 取变体中位数、剔除目标本身后并列展示;没有服务端分布接口,样本只作参照,跨单位比较没有意义 |
+| 问某数据库覆盖多少条/中国占比/版本差异 | 读取发布方官方目录文件(`support.hiqlcd.com` 的 `/llms.txt` 或 `/files/index.json`、`support.ecoinvent.org` 概览表),**不用 `search` 翻页统计** |
 | 多指标评价(酸化、富营养化等) | `methods <库代码>` 查 methodId → `lcia`;methodId 跨库不通用 |
 
 ## 什么时候该问用户
@@ -155,9 +158,9 @@ environmental-data login --json    # ← 缺凭据或服务端拒绝凭据时走
 
 | 层级 | 内容 | 要求 |
 |---|---|---|
-| 目录层 | 全部 18 个库的清单、版本、系统模型、LCIA 覆盖;数据集名称、单位、地域 | 登录即可,无需权益 |
-| 免费库数值 | BAFU、USLCI、ELCD、EF、AusLCI、NEEDS、ozLCI、worldsteel、USDA、bioenergiedat、recycledplastics 的 GWP、LCIA 与清单 | 任一登录账号(`lookup` 也可用 API key;`lci` / `lcia` 需登录) |
-| 商业库数值 | ecoinvent、HiQLCD、HiQLCD-AL、CALCD(汽车)、CarbonMinds、Agri-footprint | 账号已开通 CLI 商业数据访问 + 对应数据包权益 |
+| 目录层 | 全部 19 个库的清单、版本、系统模型、LCIA 覆盖;数据集名称、单位、地域 | 登录即可,无需权益 |
+| 免费库数值 | BAFU、EF、AusLCI、BioEnergieDat、ELCD、NEEDS、ozLCI、Recycled Plastics、USDA、USLCI、worldsteel 的 GWP、LCIA 与清单 | 任一登录账号(`lookup` 也可用 API key;`lci` / `lcia` / `methods` / `trace` 需登录) |
+| 商业库数值 | ecoinvent、HiQLCD、HiQLCD-AL、HiQ-CCIA、CALCD(汽车)、HiQ-CESI(锂电池)、CarbonMinds、Agri-footprint | 账号已开通 CLI 商业数据访问 + 对应数据包权益(否则返回 `GRANT_REQUIRED`) |
 
 数据包权益与订阅套餐是**两套独立体系**,升级套餐不会解锁数据库。
 
@@ -182,12 +185,14 @@ environmental-data login --json    # ← 缺凭据或服务端拒绝凭据时走
 
 | 库 | 覆盖 | 不可替代之处 |
 |---|---|---|
-| **ecoinvent** | 全球参考数据库,覆盖最广 | 多数已发表研究用它;要跟文献对齐时基本绕不开 |
-| **HiQLCD** | 中国全工业体系 | **中国生产场景**,免费库里没有对应物 |
-| **HiQLCD-AL** | 铝产业链(氧化铝→电解铝→加工) | 铝的分环节数据,通用库只有材料级平均 |
-| **CALCD** | 中国汽车生命周期(中汽碳 × 海科) | 整车与零部件的行业口径 |
-| **CarbonMinds** | 化学品与高分子,工艺路线级 | 区分合成路线、原料来源(石油基/生物基/再生) |
-| **Agri-footprint** | 农业与食品 | 农业食品体系(仅 LCI,无 LCIA 层) |
+| **ecoinvent** `3.13.0` | 全球参考数据库,覆盖最广 | 多数已发表研究用它;要跟文献对齐时基本绕不开 |
+| **HiQLCD** `1.5.0` | 中国全工业体系 | **中国生产场景**,免费库里没有对应物 |
+| **HiQLCD-AL** `2.0.0` | 铝产业链(氧化铝→电解铝→加工) | 铝的分环节数据,通用库只有材料级平均 |
+| **HiQ-CCIA** `1.0.0` | 中国集装箱行业 LCA 碳足迹数据库 | 集装箱行业专库（新上架，以 `sources --json` 的 `data.coverage` 为准） |
+| **CALCD** `3.0.0` | 中国汽车生命周期(中汽碳 × 海科) | 整车与零部件的行业口径 |
+| **HiQ-CESI** `1.2.0` | 中国锂电池碳足迹数据库(电子标准院等) | 锂电池全链条专库(矿产→材料→电芯→回收) |
+| **CarbonMinds** `2.0.2` | 化学品与高分子,工艺路线级 | 区分合成路线、原料来源(石油基/生物基/再生) |
+| **Agri-footprint** `7.0` | 农业与食品 | 农业食品体系(仅 LCI,无 LCIA 层) |
 
 **选库的第一顺位是地域与行业,不是"哪个更权威"。** 中国产地用中国本土库,
 欧洲语境 BAFU 就够用;拿欧洲数据代表中国生产,或反过来,都是常见且严重的错误。
@@ -223,8 +228,8 @@ environmental-data login --json    # ← 缺凭据或服务端拒绝凭据时走
 |---|---|---|
 | `command not found` | 没装 CLI | 按「接入」安装固定版本 |
 | 认证错误 / `doctor` exit 2 | 本机没有凭据,或凭据被拒 | `environmental-data login --json`,用户授权后继续原任务 |
-| 设了 `QUERYING_LCA_DATASETS_API_KEY` 时 `lci` / `lcia` / `methods` 被拒 | 这三个命令不接受 API key(`lookup` 可以) | 用 `login` 的凭据跑这三个命令 |
-| `restricted: true` | 本账号读不到该库数值(看 `reason`:商业库要账号已开通 CLI 商业数据访问且有该库数据包) | 如实说明;先看免费库能否回答同一问题 |
+| 设了 `QUERYING_LCA_DATASETS_API_KEY` 时 `lci` / `lcia` / `methods` / `trace` 被拒 | 这四个命令不接受 API key(`lookup` 可以) | 用 `login` 的凭据跑这四个命令 |
+| `restricted: true`（`reason: GRANT_REQUIRED`） | 本账号读不到该库数值(商业库要账号已开通 CLI 商业数据访问且有该库数据包) | 如实说明;先看免费库能否回答同一问题 |
 | 授权后仍读不到商业库 | 账号未开通 CLI 商业数据访问,或没有那个数据包权益 | 登录只换凭据,不改变权益;如实说明受限原因,不要反复登录或换账号 |
 | `lcia` 没有数据 | methodId 不对,或该库没有 LCIA 层 | 先 `methods <库代码>`,再用返回的 methodId;看 `methodIdsWithData` |
 | `missingKeys` 非空 | key 不在当前目录(多为旧版本) | 重新检索,不要手改 key |

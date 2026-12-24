@@ -3,7 +3,7 @@ name: ecoinvent
 description: '在 ecoinvent 中检索并读取真实的生命周期清单数据。ecoinvent 是全球覆盖最广的 LCI 数据库,同一材料在不同系统模型(cut-off、APOS、consequential、EN 15804)、不同地域、不同参考流下结果可差数倍,本技能负责把检索、口径核对与基准交代做对。当任务涉及 ecoinvent 数据集查询、系统模型选择、活动名称与参考流核对、地域代理、GWP 与 LCIA 指标取数时使用。触发词:ecoinvent、cut-off、截止法、APOS、consequential、后果法、系统模型、system model、LCI 数据集、生命周期清单、排放因子、GWP、kg CO2e。'
 slug: ecoinvent
 displayName: ecoinvent 数据集查询与系统模型核对
-version: 1.3.1
+version: 1.4.0
 summary: 在 ecoinvent 中检索数据集并读懂口径:系统模型、地域、参考流、版本一并交代,并可取 LCIA 结果、累计清单与过程贡献。
 license: Apache-2.0
 homepage: https://github.com/HiQ-AI/agent-skills
@@ -16,7 +16,7 @@ tags: [ecoinvent, LCA, 系统模型, cut-off, APOS, consequential, 排放因子,
 
 ## 关于
 
-本技能接入 **HiQ Cortex** —— [海科数据](https://www.hiqlcd.com/)的 LCA 数据智能服务。海科数据是国内 LCA 基础数据与碳足迹服务提供商,自建中国本土生命周期清单数据库,并聚合 ecoinvent 在内的 18 个国际主流数据源与 24000+ 已发布 EPD。
+本技能接入 **HiQ Cortex** —— [海科数据](https://www.hiqlcd.com/)的 LCA 数据智能服务。海科数据是国内 LCA 基础数据与碳足迹服务提供商,自建中国本土生命周期清单数据库,并聚合 ecoinvent 在内的 19 个生命周期清单数据库(8 个商业库 + 11 个免费库)与 24000+ 已发布 EPD。
 
 **默认检索是按名称的词法检索,约一秒返回,不替你判断需求。** 检索词里写活动 / 产品的标准名,库、系统模型、地域用参数限定;每条候选的参考流、地域、边界由你对照需求判定。
 
@@ -46,7 +46,7 @@ tags: [ecoinvent, LCA, 系统模型, cut-off, APOS, consequential, 排放因子,
 - **给了数值就给链接。** 返回里带 `webUrl` 的,每条结果都一并给出,别等用户追问。
 - **不要把 `datasetRef` / `epd_key` / `activityUuid` 贴给用户看。** 那是给工具用的不透明句柄,
   对人没有意义 —— 展示的是名称、参考流、地域、库+版本+系统模型、数值、链接。
-  另注:`activityUuid` **不是** `hiq-editor` 里的「背景数据唯一 ID」,别拿去填 `background`。
+  另注:`activityUuid` **不是** `tinker`(`hiq-editor` 技能)里的背景引用坐标,别拿去盲填;要用 `tinker background-locate` 校验五元组。
 
 **本技能只查 ecoinvent。** 每次 `search` 都要带 `--sources ecoinvent`,`methods` 也查 `ecoinvent` —— 用户来装这个技能就是冲着这个库来的,混进别的库的候选只会让他
 更难挑。用户明确要求跨库比较时,告诉他主技能 `hiq-cortex-lca` 更合适。
@@ -84,7 +84,7 @@ environmental-data login --json    # ← 缺凭据或服务端拒绝凭据时走
 
 `login` 是设备授权:授权链接与用户码打在 stderr,进程会一直等到用户授权或过期。**把返回的真实链接做成可点击的 Markdown 链接给用户,由他本人点授权**,不要替他授权、不要自己拼链接;进程成功退出后直接继续原来的任务,别停在「登录成功」。`epd-data` 有自己的 `doctor` / `login`;EPD 检索公开可用,`lookup` 需要登录。
 
-`lookup`(含 GWP100)可以用 API key(`QUERYING_LCA_DATASETS_API_KEY`),数值按该 key 自己的权益与调用额度返回;**`lci`、`lcia`、`methods` 不接受 API key,只认 `login` 的凭据**。注册用户都能读免费库的数值;商业库数值还要账号已由海科开通 Environmental Data CLI 的商业数据访问,且只限账号已有的数据包权益,否则返回 `restricted`。
+`lookup`(含 GWP100)可以用 API key(`QUERYING_LCA_DATASETS_API_KEY`),数值按该 key 自己的权益与调用额度返回;**`lci`、`lcia`、`methods`、`trace` 不接受 API key,只认 `login` 的凭据**。注册用户都能读免费库的数值;商业库数值还要账号已由海科开通 Environmental Data CLI 的商业数据访问,且只限账号已有的数据包权益,否则返回 `restricted: true` 及原因(`GRANT_REQUIRED`)。促销期间查询不扣额度(`environmental-data usage --json` 查看余额)。
 
 凭据由 CLI 自己保存 —— **绝不硬编码进为用户生成的文件,不在输出里回显,不从别的客户端借 token**。
 
@@ -97,8 +97,12 @@ environmental-data login --json    # ← 缺凭据或服务端拒绝凭据时走
 | 非 GWP 的 LCIA 指标 | `environmental-data methods <库代码>` 查 methodId → `environmental-data lcia '<key[,key…]>' --method '<methodId>' --json` |
 | 单数据集过程贡献(分阶段) | `environmental-data lcia '<key>' --contributions --method '<methodId>' --json` |
 | 累计清单(基本流) | `environmental-data lci '<key>' [--type output --category air] --json` |
+| 首层供应链结构追溯 | `environmental-data trace '<key>' [--direction up|down] --json` |
+| 查询额度/余额（促销期不扣费） | `environmental-data usage --json` |
 
 `--model` 取 `cut_off` / `consequential` / `apos` / `en15804`,是系统模型过滤,不是 LCIA 方法。
+
+问数据库覆盖量/占比/版本差异时读发布方官方目录文件(`https://support.hiqlcd.com` 的 `/llms.txt` 或 `/files/index.json`、`support.ecoinvent.org` 概览表),**不要用 `search` 翻页统计**。
 
 默认检索直连数据服务,约一秒返回,是按名称的词法检索:检索词里写产品 / 工艺名(中英文名都写更好),库、系统模型、地域用 `--sources` / `--model` / `--location` 限定。它不判断需求 —— 每条候选是否合用,由你对照需求判定。
 
@@ -137,12 +141,12 @@ environmental-data login --json    # ← 缺凭据或服务端拒绝凭据时走
 
 | 现象 | 原因 | 处理 |
 |---|---|---|
-| `restricted: true` | 本账号读不到该库数值(看 `reason`:商业库要账号已开通 CLI 商业数据访问且有该库数据包) | 如实说明;**绝不静默替换数值** |
+| `restricted: true`（`reason: GRANT_REQUIRED`） | 本账号读不到该库数值(商业库要账号已开通 CLI 商业数据访问且有该库数据包) | 如实说明;**绝不静默替换数值** |
 | `lcia` 没有数据 | methodId 不对,或该库没有 LCIA 层 | `methods ecoinvent` 查 methodId,看 `methodIdsWithData` |
 | `missingKeys` 非空 | key 不在当前目录(多为旧版本) | 重新检索,不要手改 key |
 | 指定版本被拒 | 版本号要写全(`3.13.0`,不是 `3.13`) | 用 `sources --json` 返回的版本号 |
 | 加了 `--location` 就没结果 | 不认识的地域代码不匹配任何数据,也不会放宽 | 用返回里 `location.id` 的写法(`CN`、`CN-ECGC`、`RER`、`GLO` 等) |
 | `command not found` | 没装 CLI | 按「接入」安装固定版本 |
 | 认证错误 / `doctor` exit 2 | 本机没有凭据,或凭据被拒 | `environmental-data login --json`,用户授权后继续原任务 |
-| 设了 `QUERYING_LCA_DATASETS_API_KEY` 时 `lci` / `lcia` / `methods` 被拒 | 这三个命令不接受 API key(`lookup` 可以) | 用 `login` 的凭据跑这三个命令 |
+| 设了 `QUERYING_LCA_DATASETS_API_KEY` 时 `lci` / `lcia` / `methods` / `trace` 被拒 | 这四个命令不接受 API key(`lookup` 可以) | 用 `login` 的凭据跑这四个命令 |
 | `429` | 按地址限流 | CLI 会自动退避;不要并发或无界循环 |

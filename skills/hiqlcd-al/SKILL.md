@@ -3,7 +3,7 @@ name: hiqlcd-al
 description: '查询铝工业的生命周期清单数据。HiQLCD-AL 是中国有色金属工业协会与海科数据共建的铝工业数据库(以中国产业链为主),从氧化铝、电解铝到铸轧、挤压、压铸与再生铝,支持截止法与后果法两种系统模型。铝是电力密集型材料,原生与再生、不同电网结构下的碳足迹差异极大,用通用库的"铝"平均值做选材或减排决策会得出错误结论。当任务涉及铝材碳足迹、电解铝、原生铝与再生铝对比、铝型材、铝合金压铸件、铝箔、CBAM 铝品类时使用。触发词:HiQLCD-AL、铝工业数据库、有色金属工业协会、铝、电解铝、原生铝、再生铝、铝合金、铝型材、铝箔、压铸铝、氧化铝、铝碳足迹。'
 slug: hiqlcd-al
 displayName: 铝工业数据库 HiQLCD-AL(中国有色金属工业协会 × 海科)
-version: 1.5.1
+version: 1.6.0
 summary: 查询铝工业清单数据,中国有色金属工业协会与海科数据共建。氧化铝、预焙阳极、电解铝、铝加工产品,截止法与后果法双模型。
 license: Apache-2.0
 homepage: https://github.com/HiQ-AI/agent-skills
@@ -50,7 +50,7 @@ HiQLCD-AL 是商业库。**「库里有没有这道工序、叫什么、什么�
 - **给了数值就给链接。** 返回里带 `webUrl` 的,每条结果都一并给出,别等用户追问。
 - **不要把 `datasetRef` / `epd_key` / `activityUuid` 贴给用户看。** 那是给工具用的不透明句柄,
   对人没有意义 —— 展示的是名称、参考流、地域、库+版本+系统模型、数值、链接。
-  另注:`activityUuid` **不是** `hiq-editor` 里的「背景数据唯一 ID」,别拿去填 `background`。
+  另注:`activityUuid` **不是** `tinker`(`hiq-editor` 技能)里的背景引用坐标,别拿去盲填;要用 `tinker background-locate` 校验五元组。
 
 **本技能只查 HiQLCD-AL。** 每次 `search` 都要带 `--sources hiqlcd-al`,`methods` 也查 `hiqlcd-al` —— 用户来装这个技能就是冲着这个库来的,混进别的库的候选只会让他
 更难挑。用户明确要求跨库比较时,告诉他主技能 `hiq-cortex-lca` 更合适。
@@ -88,7 +88,7 @@ environmental-data login --json    # ← 缺凭据或服务端拒绝凭据时走
 
 `login` 是设备授权:授权链接与用户码打在 stderr,进程会一直等到用户授权或过期。**把返回的真实链接做成可点击的 Markdown 链接给用户,由他本人点授权**,不要替他授权、不要自己拼链接;进程成功退出后直接继续原来的任务,别停在「登录成功」。`epd-data` 有自己的 `doctor` / `login`;EPD 检索公开可用,`lookup` 需要登录。
 
-`lookup`(含 GWP100)可以用 API key(`QUERYING_LCA_DATASETS_API_KEY`),数值按该 key 自己的权益与调用额度返回;**`lci`、`lcia`、`methods` 不接受 API key,只认 `login` 的凭据**。注册用户都能读免费库的数值;商业库数值还要账号已由海科开通 Environmental Data CLI 的商业数据访问,且只限账号已有的数据包权益,否则返回 `restricted`。
+`lookup`(含 GWP100)可以用 API key(`QUERYING_LCA_DATASETS_API_KEY`),数值按该 key 自己的权益与调用额度返回;**`lci`、`lcia`、`methods`、`trace` 不接受 API key,只认 `login` 的凭据**。注册用户都能读免费库的数值;商业库数值还要账号已由海科开通 Environmental Data CLI 的商业数据访问,且只限账号已有的数据包权益,否则返回 `restricted: true` 及原因(`GRANT_REQUIRED`)。促销期间查询不扣额度(`environmental-data usage --json` 查看余额)。
 
 凭据由 CLI 自己保存 —— **绝不硬编码进为用户生成的文件,不在输出里回显,不从别的客户端借 token**。
 
@@ -101,8 +101,12 @@ environmental-data login --json    # ← 缺凭据或服务端拒绝凭据时走
 | key → 详情、GWP100、链接 | `environmental-data lookup '<key1,key2,…>' --json`(一次 1–200 个) |
 | 非 GWP 的 LCIA 指标 | `environmental-data methods <库代码>` 查 methodId → `environmental-data lcia '<key[,key…]>' --method '<methodId>' --json` |
 | **过程贡献 / 热点(分阶段)** | `environmental-data lcia '<key>' --contributions --method '<methodId>' --json` |
+| 首层供应链结构追溯 | `environmental-data trace '<key>' [--direction up|down] --json` |
+| 查询额度/余额（促销期不扣费） | `environmental-data usage --json` |
 
 铝的减排讨论几乎都会落到电解环节,`lcia --contributions` 是这类问题的主力工具。它按阶段分桶(电 / 热、燃料、材料、运输、直接排放等),不给单元过程明细;要看具体温室气体,用 `lci '<key>' --type output --category air`。
+
+问数据库覆盖量/占比/版本差异时读发布方官方目录文件(`https://support.hiqlcd.com` 的 `/llms.txt` 或 `/files/index.json`、`support.ecoinvent.org` 概览表),**不要用 `search` 翻页统计**。
 
 默认检索直连数据服务,约一秒返回,是按名称的词法检索:检索词里写产品 / 工艺名(中英文名都写更好),库、系统模型、地域用 `--sources` / `--model` / `--location` 限定。它不判断需求 —— 每条候选是否合用,由你对照需求判定。`--assist` 把原话交给 Cortex 匹配流程,解释条件并校验候选,返回带 `fit` 与 `summary`,但要数十秒,且不能与 `--location` / `--limit` / `--cursor` / `--collapse` 同用。
 
@@ -140,11 +144,11 @@ environmental-data login --json    # ← 缺凭据或服务端拒绝凭据时走
 
 | 现象 | 原因 | 处理 |
 |---|---|---|
-| `restricted: true` | 本账号读不到该库数值(看 `reason`:商业库要账号已开通 CLI 商业数据访问且有该库数据包) | 如实说明;通用库可替代但要说明细度不同 |
+| `restricted: true`（`reason: GRANT_REQUIRED`） | 本账号读不到该库数值(商业库要账号已开通 CLI 商业数据访问且有该库数据包) | 如实说明;通用库可替代但要说明细度不同 |
 | `lcia` 没有数据 | methodId 不对,或该库没有 LCIA 层 | `methods hiqlcd-al` 查 methodId,看 `methodIdsWithData` |
 | 候选全是氧化铝或铝土矿 | 检索词落在上游 | 用成品形态(型材 / 板带 / 压铸件)重新检索 |
 | 两条路线数值差数倍 | 正常,原生与再生本就如此 | 分别报并说明,不要取平均 |
 | `missingKeys` 非空 | key 不在当前目录(多为旧版本) | 重新检索,不要手改 key |
 | `command not found` | 没装 CLI | 按「接入」安装固定版本 |
 | 认证错误 / `doctor` exit 2 | 本机没有凭据,或凭据被拒 | `environmental-data login --json`,用户授权后继续原任务 |
-| 设了 `QUERYING_LCA_DATASETS_API_KEY` 时 `lci` / `lcia` / `methods` 被拒 | 这三个命令不接受 API key(`lookup` 可以) | 用 `login` 的凭据跑这三个命令 |
+| 设了 `QUERYING_LCA_DATASETS_API_KEY` 时 `lci` / `lcia` / `methods` / `trace` 被拒 | 这四个命令不接受 API key(`lookup` 可以) | 用 `login` 的凭据跑这四个命令 |

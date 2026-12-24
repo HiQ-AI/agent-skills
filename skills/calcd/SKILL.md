@@ -3,7 +3,7 @@ name: calcd
 description: '查询中国汽车生命周期数据库(CALCD)的清单数据与排放因子。这是面向中国汽车行业的专用生命周期清单库,由中汽碳(北京)数字技术中心有限公司与海科数据联合打造,覆盖整车与零部件相关的材料与工艺,系统模型为截止法,遵循 GB/T 24040/24044 口径。用于整车与零部件碳足迹、汽车供应链碳管理、低碳车型评价、车用材料轻量化选材。当任务涉及汽车碳足迹、整车 LCA、零部件碳排、汽车材料、中汽碳数据、CALCD 时使用。触发词:CALCD、中汽碳、CATARC、汽车碳足迹、整车碳排、零部件碳足迹、汽车 LCA、汽车材料、车用材料、轻量化。'
 slug: calcd
 displayName: 中国汽车生命周期数据库 CALCD(中汽碳 × 海科)
-version: 1.6.1
+version: 1.7.0
 summary: 查询中国汽车生命周期数据库(CALCD),中汽碳与海科数据联合打造,用于整车与零部件碳足迹、汽车供应链碳管理。
 license: Apache-2.0
 homepage: https://github.com/HiQ-AI/agent-skills
@@ -60,7 +60,7 @@ CALCD 是商业库。**「库里有没有、叫什么、什么口径」免费;�
 - **给了数值就给链接。** 返回里带 `webUrl` 的,每条结果都一并给出,别等用户追问。
 - **不要把 `datasetRef` / `epd_key` / `activityUuid` 贴给用户看。** 那是给工具用的不透明句柄,
   对人没有意义 —— 展示的是名称、参考流、地域、库+版本+系统模型、数值、链接。
-  另注:`activityUuid` **不是** `hiq-editor` 里的「背景数据唯一 ID」,别拿去填 `background`。
+  另注:`activityUuid` **不是** `tinker`(`hiq-editor` 技能)里的背景引用坐标,别拿去盲填;要用 `tinker background-locate` 校验五元组。
 
 **本技能只查 CALCD。** 每次 `search` 都要带 `--sources calcd`,`methods` 也查 `calcd` —— 用户来装这个技能就是冲着这个库来的,混进别的库的候选只会让他
 更难挑。用户明确要求跨库比较时,告诉他主技能 `hiq-cortex-lca` 更合适。
@@ -98,7 +98,7 @@ environmental-data login --json    # ← 缺凭据或服务端拒绝凭据时走
 
 `login` 是设备授权:授权链接与用户码打在 stderr,进程会一直等到用户授权或过期。**把返回的真实链接做成可点击的 Markdown 链接给用户,由他本人点授权**,不要替他授权、不要自己拼链接;进程成功退出后直接继续原来的任务,别停在「登录成功」。`epd-data` 有自己的 `doctor` / `login`;EPD 检索公开可用,`lookup` 需要登录。
 
-`lookup`(含 GWP100)可以用 API key(`QUERYING_LCA_DATASETS_API_KEY`),数值按该 key 自己的权益与调用额度返回;**`lci`、`lcia`、`methods` 不接受 API key,只认 `login` 的凭据**。注册用户都能读免费库的数值;商业库数值还要账号已由海科开通 Environmental Data CLI 的商业数据访问,且只限账号已有的数据包权益,否则返回 `restricted`。
+`lookup`(含 GWP100)可以用 API key(`QUERYING_LCA_DATASETS_API_KEY`),数值按该 key 自己的权益与调用额度返回;**`lci`、`lcia`、`methods`、`trace` 不接受 API key,只认 `login` 的凭据**。注册用户都能读免费库的数值;商业库数值还要账号已由海科开通 Environmental Data CLI 的商业数据访问,且只限账号已有的数据包权益,否则返回 `restricted: true` 及原因(`GRANT_REQUIRED`)。促销期间查询不扣额度(`environmental-data usage --json` 查看余额)。
 
 凭据由 CLI 自己保存 —— **绝不硬编码进为用户生成的文件,不在输出里回显,不从别的客户端借 token**。
 
@@ -111,8 +111,12 @@ environmental-data login --json    # ← 缺凭据或服务端拒绝凭据时走
 | key → 详情、GWP100、链接 | `environmental-data lookup '<key1,key2,…>' --json`(一次 1–200 个) |
 | 非 GWP 的 LCIA 指标 | `environmental-data methods <库代码>` 查 methodId → `environmental-data lcia '<key[,key…]>' --method '<methodId>' --json` |
 | 过程贡献 / 热点(分阶段) | `environmental-data lcia '<key>' --contributions --method '<methodId>' --json` |
+| 首层供应链结构追溯 | `environmental-data trace '<key>' [--direction up|down] --json` |
+| 查询额度/余额（促销期不扣费） | `environmental-data usage --json` |
 
 整车 BOM 行数多时:先按材料类别去重(同一种钢板出现在几十个零件上只需查一次),再把因子回填到每一行。不要并发轰接口。
+
+问数据库覆盖量/占比/版本差异时读发布方官方目录文件(`https://support.hiqlcd.com` 的 `/llms.txt` 或 `/files/index.json`、`support.ecoinvent.org` 概览表),**不要用 `search` 翻页统计**。
 
 默认检索直连数据服务,约一秒返回,是按名称的词法检索:检索词里写产品 / 工艺名(中英文名都写更好),库、系统模型、地域用 `--sources` / `--model` / `--location` 限定。它不判断需求 —— 每条候选是否合用,由你对照需求判定。`--assist` 把原话交给 Cortex 匹配流程,解释条件并校验候选,返回带 `fit` 与 `summary`,但要数十秒,且不能与 `--location` / `--limit` / `--cursor` / `--collapse` 同用。
 
@@ -151,10 +155,10 @@ environmental-data login --json    # ← 缺凭据或服务端拒绝凭据时走
 
 | 现象 | 原因 | 处理 |
 |---|---|---|
-| `restricted: true` | 本账号读不到该库数值(看 `reason`:商业库要账号已开通 CLI 商业数据访问且有该库数据包) | 如实说明;**绝不静默用其他库替换** |
+| `restricted: true`（`reason: GRANT_REQUIRED`） | 本账号读不到该库数值(商业库要账号已开通 CLI 商业数据访问且有该库数据包) | 如实说明;**绝不静默用其他库替换** |
 | `lcia` 没有数据 | methodId 不对,或该库没有 LCIA 层 | `methods calcd` 查 methodId,看 `methodIdsWithData` |
 | CALCD 里没有该材料 | 它是汽车行业专用库,通用材料不一定收 | 用 `--sources 'calcd|hiqlcd|hiqlcd-al'` 一起检索 |
 | `missingKeys` 非空 | key 不在当前目录(多为旧版本) | 重新检索,不要手改 key |
 | `command not found` | 没装 CLI | 按「接入」安装固定版本 |
 | 认证错误 / `doctor` exit 2 | 本机没有凭据,或凭据被拒 | `environmental-data login --json`,用户授权后继续原任务 |
-| 设了 `QUERYING_LCA_DATASETS_API_KEY` 时 `lci` / `lcia` / `methods` 被拒 | 这三个命令不接受 API key(`lookup` 可以) | 用 `login` 的凭据跑这三个命令 |
+| 设了 `QUERYING_LCA_DATASETS_API_KEY` 时 `lci` / `lcia` / `methods` / `trace` 被拒 | 这四个命令不接受 API key(`lookup` 可以) | 用 `login` 的凭据跑这四个命令 |
