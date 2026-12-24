@@ -60,8 +60,8 @@ Download into an empty directory, verify, then run — not `curl | sh`:
 
 ```bash
 d=$(mktemp -d)
-curl -fsSL -o "$d/install.sh" https://download.hiq.earth/cli/environmental-data/releases/v0.9.0/environmental-data/install.sh
-shasum -a 256 "$d/install.sh"   # f13f1d47dd9e5a638a346d70d78bc4b5ba4053dd84192e4083b1153ae244924e
+curl -fsSL -o "$d/install.sh" https://download.hiq.earth/cli/environmental-data/releases/v0.9.7/environmental-data/install.sh
+shasum -a 256 "$d/install.sh"   # 663dce63859196e198586f39215fcd263e7f6bdee171cba398b937c3d5c70404
 sh "$d/install.sh"
 
 environmental-data login --json   # device sign-in: open the printed link and approve

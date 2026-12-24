@@ -3,7 +3,7 @@ name: hiq-cortex
 description: '查询真实的 LCA 排放因子与碳足迹数据,覆盖 18 个生命周期清单数据库(Ecoinvent、BAFU、USLCI、ELCD、EF、worldsteel、AusLCI、HiQLCD 等)和 24000+ 已发布 EPD。当任务需要真实排放因子而不是凭记忆给数时使用:物料 GWP 查询、产品碳足迹、BOM 碳核算、候选数据集并列对比、生产路线对比(转炉钢与电炉钢、原生铝与再生铝、灰氢与绿氢)、EPD 同类审核、CBAM 与 EN 15804 相关工作。触发词:碳足迹、排放因子、清单数据、物料清单、行业对标、碳排、GWP、kg CO2e、emission factor、carbon footprint、LCA dataset、LCI、EPD。'
 slug: hiq-cortex-lca
 displayName: HiQ Cortex — LCA 数据查询
-version: 1.11.0
+version: 1.11.1
 summary: 从 18 个 LCA 数据库和 24000+ 已发布 EPD 查询真实排放因子。物料碳足迹、BOM 碳核算、多指标 LCIA 与过程贡献、生产路线对比、EPD 检索。
 license: Apache-2.0
 homepage: https://github.com/HiQ-AI/agent-skills
@@ -49,19 +49,19 @@ tags: [LCA, 碳足迹, 排放因子, EPD, CBAM, 数据分析, ecoinvent, HiQLCD,
 - `environmental-data` —— 背景数据库(生命周期清单数据集),用 `--sources` 选库;
 - `epd-data` —— 已发布 EPD。
 
-**没装就先装。** 安装脚本按版本固定,带 SHA256:下载到新建的空目录、校验、读过脚本再执行,不要 `curl … | sh`。
+**没装或版本低于 0.9.7（`environmental-data version`）就先安装/升级（旧版 `<= 0.9.4` 无法完成统一登录授权）。** 安装脚本按版本固定,带 SHA256:下载到新建的空目录、校验、读过脚本再执行,不要 `curl … | sh`。
 
 ```bash
 d=$(mktemp -d)
-curl -fsSL -o "$d/install.sh" https://download.hiq.earth/cli/environmental-data/releases/v0.9.0/environmental-data/install.sh
-shasum -a 256 "$d/install.sh"   # 必须是 f13f1d47dd9e5a638a346d70d78bc4b5ba4053dd84192e4083b1153ae244924e
+curl -fsSL -o "$d/install.sh" https://download.hiq.earth/cli/environmental-data/releases/v0.9.7/environmental-data/install.sh
+shasum -a 256 "$d/install.sh"   # 必须是 663dce63859196e198586f39215fcd263e7f6bdee171cba398b937c3d5c70404
 sh "$d/install.sh"
 ```
 
 `epd-data` 把路径里的 `environmental-data/install.sh` 换成 `epd-data/install.sh`,SHA256 必须是
-`5e97bdaee937b76545b0c031a95b425282375ac594d09f76260f6f9197000b3c`。Windows 用同目录的 `install.ps1`
-(`environmental-data` 为 `e0666f09ab802bbe1d9b871a9100e4d2a5a79512b91518e416cd803128a93f8d`,`epd-data` 为
-`5d220436ec88aadd31a28892d53af9f0a3072cc76474367e600d7d92e94c9d3b`),`Get-FileHash -Algorithm SHA256` 校验后
+`b264413317b085156c8d30e61eb233cd2286e52b9c1227fcf192a3047a27c6e6`。Windows 用同目录的 `install.ps1`
+(`environmental-data` 为 `8dd2456e95208b4ccd709f14242cf38901a9ecc390fd86d9a73a0189d180632d`,`epd-data` 为
+`76a51b5aa5235092239706d9be718896364935a78937e22fa3cd39dd5ba78d50`),`Get-FileHash -Algorithm SHA256` 校验后
 `powershell.exe -NoProfile -File <脚本绝对路径>`。各平台归档与校验值以
 [installation.json](https://github.com/HiQ-AI/environmental-data/blob/main/plugins/environmental-data/skills/environmental-data-query/references/installation.json)
 为准。
